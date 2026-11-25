@@ -1,0 +1,192 @@
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  annotations:
+    controller-gen.kubebuilder.io/version: v0.16.2
+  name: multiregionclusters.memorydb.services.k8s.aws
+spec:
+  group: memorydb.services.k8s.aws
+  names:
+    kind: MultiRegionCluster
+    listKind: MultiRegionClusterList
+    plural: multiregionclusters
+    singular: multiregioncluster
+  scope: Namespaced
+  versions:
+  - name: v1alpha1
+    schema:
+      openAPIV3Schema:
+        description: MultiRegionCluster is the Schema for the MultiRegionClusters
+          API
+        properties:
+          apiVersion:
+            description: |-
+              APIVersion defines the versioned schema of this representation of an object.
+              Servers should convert recognized schemas to the latest internal value, and
+              may reject unrecognized values.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
+            type: string
+          kind:
+            description: |-
+              Kind is a string value representing the REST resource this object represents.
+              Servers may infer this from the endpoint the client submits requests to.
+              Cannot be updated.
+              In CamelCase.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+            type: string
+          metadata:
+            type: object
+          spec:
+            description: |-
+              MultiRegionClusterSpec defines the desired state of MultiRegionCluster.
+
+              Represents a multi-Region cluster.
+            properties:
+              description:
+                description: A description for the multi-Region cluster.
+                type: string
+              engine:
+                description: The name of the engine to be used for the multi-Region
+                  cluster.
+                type: string
+              engineVersion:
+                description: The version of the engine to be used for the multi-Region
+                  cluster.
+                type: string
+              multiRegionClusterNameSuffix:
+                description: A suffix to be added to the multi-Region cluster name.
+                type: string
+              multiRegionParameterGroupName:
+                description: The name of the multi-Region parameter group to be associated
+                  with the cluster.
+                type: string
+              nodeType:
+                description: The node type to be used for the multi-Region cluster.
+                type: string
+              numShards:
+                description: The number of shards for the multi-Region cluster.
+                format: int64
+                type: integer
+              tags:
+                description: A list of tags to be applied to the multi-Region cluster.
+                items:
+                  description: |-
+                    A tag that can be added to an MemoryDB resource. Tags are composed of a Key/Value
+                    pair. You can use tags to categorize and track all your MemoryDB resources.
+                    When you add or remove tags on clusters, those actions will be replicated
+                    to all nodes in the cluster. A tag with a null Value is permitted. For more
+                    information, see Tagging your MemoryDB resources (https://docs.aws.amazon.com/MemoryDB/latest/devguide/tagging-resources.html)
+                  properties:
+                    key:
+                      type: string
+                    value:
+                      type: string
+                  type: object
+                type: array
+              tlsEnabled:
+                description: Whether to enable TLS encryption for the multi-Region
+                  cluster.
+                type: boolean
+            required:
+            - multiRegionClusterNameSuffix
+            - nodeType
+            type: object
+          status:
+            description: MultiRegionClusterStatus defines the observed state of MultiRegionCluster
+            properties:
+              ackResourceMetadata:
+                description: |-
+                  All CRs managed by ACK have a common `Status.ACKResourceMetadata` member
+                  that is used to contain resource sync state, account ownership,
+                  constructed ARN for the resource
+                properties:
+                  arn:
+                    description: |-
+                      ARN is the Amazon Resource Name for the resource. This is a
+                      globally-unique identifier and is set only by the ACK service controller
+                      once the controller has orchestrated the creation of the resource OR
+                      when it has verified that an "adopted" resource (a resource where the
+                      ARN annotation was set by the Kubernetes user on the CR) exists and
+                      matches the supplied CR's Spec field values.
+                      https://github.com/aws/aws-controllers-k8s/issues/270
+                    type: string
+                  ownerAccountID:
+                    description: |-
+                      OwnerAccountID is the AWS Account ID of the account that owns the
+                      backend AWS service API resource.
+                    type: string
+                  region:
+                    description: Region is the AWS region in which the resource exists
+                      or will exist.
+                    type: string
+                required:
+                - ownerAccountID
+                - region
+                type: object
+              clusters:
+                description: The clusters in this multi-Region cluster.
+                items:
+                  description: Represents a Regional cluster
+                  properties:
+                    arn:
+                      type: string
+                    clusterName:
+                      type: string
+                    region:
+                      type: string
+                    status:
+                      type: string
+                  type: object
+                type: array
+              conditions:
+                description: |-
+                  All CRS managed by ACK have a common `Status.Conditions` member that
+                  contains a collection of `ackv1alpha1.Condition` objects that describe
+                  the various terminal states of the CR and its backend AWS service API
+                  resource
+                items:
+                  description: |-
+                    Condition is the common struct used by all CRDs managed by ACK service
+                    controllers to indicate terminal states  of the CR and its backend AWS
+                    service API resource
+                  properties:
+                    lastTransitionTime:
+                      description: Last time the condition transitioned from one status
+                        to another.
+                      format: date-time
+                      type: string
+                    message:
+                      description: A human readable message indicating details about
+                        the transition.
+                      type: string
+                    reason:
+                      description: The reason for the condition's last transition.
+                      type: string
+                    status:
+                      description: Status of the condition, one of True, False, Unknown.
+                      type: string
+                    type:
+                      description: Type is the type of the Condition
+                      type: string
+                  required:
+                  - status
+                  - type
+                  type: object
+                type: array
+              multiRegionClusterName:
+                description: The name of the multi-Region cluster.
+                type: string
+              numberOfShards:
+                description: The number of shards in the multi-Region cluster.
+                format: int64
+                type: integer
+              status:
+                description: The current status of the multi-Region cluster.
+                type: string
+            type: object
+        type: object
+    served: true
+    storage: true
+    subresources:
+      status: {}
