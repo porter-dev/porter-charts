@@ -137,13 +137,13 @@ spec:
         - name: cloud-sql-proxy
           restartPolicy: Always
           {{- if eq .Values.cloudsql.version "v2" }}
-          image: gcr.io/cloud-sql-connectors/cloud-sql-proxy:2.21.1
+          image: gcr.io/cloud-sql-connectors/cloud-sql-proxy:2.28.1
           command:
             - "/cloud-sql-proxy"
             {{- include "cloudsql.v2InstanceList" . | nindent 12 }}
             - "--credentials-file=/secrets/service_account.json"
           {{- else }}
-          image: gcr.io/cloudsql-docker/gce-proxy:1.17
+          image: gcr.io/cloudsql-docker/gce-proxy:1.38.6
           command:
             - "/cloud_sql_proxy"
             - "-instances={{- include "cloudsql.connectionString" . -}}"
@@ -536,7 +536,7 @@ spec:
         {{- if and .Values.cloudsql.enabled (not .Values.cloudsql.nativeSidecar) }}
         - name: cloud-sql-proxy
           {{- if eq .Values.cloudsql.version "v2" }}
-          image: gcr.io/cloud-sql-connectors/cloud-sql-proxy:2.21.1
+          image: gcr.io/cloud-sql-connectors/cloud-sql-proxy:2.28.1
           command:
             - "/cloud-sql-proxy"
             {{- include "cloudsql.v2InstanceList" . | nindent 12 }}
@@ -545,7 +545,7 @@ spec:
             - "--max-sigterm-delay={{ .Values.terminationGracePeriodSeconds }}s"
             {{- end }}
           {{- else }}
-          image: gcr.io/cloudsql-docker/gce-proxy:1.17
+          image: gcr.io/cloudsql-docker/gce-proxy:1.38.6
           command:
             - "/cloud_sql_proxy"
             - "-instances={{- include "cloudsql.connectionString" . -}}"
