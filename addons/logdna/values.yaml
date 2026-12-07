@@ -1,7 +1,7 @@
 image:
   name: logdna/logdna-agent
   # tag is defined by the appVersion in the Chart file
-  sha: "6c06867bd1a70bc048637a9fc3b98e385511bb7e8056c7f4102fa9797f56f0d0"
+  sha: "8e3bd8e4c66125ac385670d1318b9751c0f17bb2b4dd88beb35c2cdccf0096bc"
   pullPolicy: IfNotPresent
 
 logdna:
@@ -21,10 +21,9 @@ extraEnv:
   - name: LOGDNA_USE_K8S_LOG_ENRICHMENT
     value: "always"
   - name: LOGDNA_K8S_METADATA_LINE_EXCLUSION
-    value: "namespace:cert-manager, namespace:ingress-nginx, namespace:kube-system, namespace:monitoring, namespace:porter-agent-system, namespace:telemetry, label.app.kubernetes.io/instance:aws-vpc-cni"
+    value: "namespace:cert-manager, namespace:ingress-nginx, namespace:kube-system, namespace:monitoring, namespace:porter-agent-system, namespace:telemetry, namespace:datadog, label.app.kubernetes.io/instance:aws-vpc-cni"
   - name: LOGDNA_EXCLUSION_RULES
     value: "/var/log/chrony/**, /var/log/aws-routed-eni/**"
-    
 extraVolumeMounts: []
 extraVolumes: []
 
