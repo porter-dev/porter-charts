@@ -27,7 +27,7 @@ webhooks:
         - key: kubernetes.io/metadata.name
           operator: In
           values:
-            {{- toYaml .Values.namespaces | nindent 12 }}
+            {{- toYaml (uniq (concat .Values.namespaces .Values.systemNamespaces)) | nindent 12 }}
     matchPolicy: Equivalent
     failurePolicy: Ignore
     sideEffects: NoneOnDryRun

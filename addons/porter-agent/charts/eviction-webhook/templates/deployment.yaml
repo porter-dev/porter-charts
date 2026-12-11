@@ -16,6 +16,9 @@ spec:
         {{- include "eviction-webhook.selectorLabels" . | nindent 8 }}
     spec:
       serviceAccountName: {{ include "eviction-webhook.fullname" . }}
+      {{- with .Values.priorityClassName }}
+      priorityClassName: {{ . }}
+      {{- end }}
       securityContext:
         runAsNonRoot: true
         runAsUser: 65532
@@ -40,6 +43,10 @@ spec:
               value: {{ .Values.maxDeferral | quote }}
             - name: NAMESPACES
               value: {{ join "," .Values.namespaces | quote }}
+            {{- with .Values.systemNamespaces }}
+            - name: SYSTEM_NAMESPACES
+              value: {{ join "," . | quote }}
+            {{- end }}
             - name: DOWNTIME_POLL_INTERVAL
               value: {{ .Values.downtimePollInterval | quote }}
           ports:

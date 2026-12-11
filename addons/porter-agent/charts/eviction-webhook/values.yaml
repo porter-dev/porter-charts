@@ -1,8 +1,8 @@
 image:
   repository: public.ecr.aws/n9k9w4b1/eviction-webhook
-  tag: c8226f3f0714466d65a81984b153a53b3c3ee386
+  tag: 7dcfde8ac7a620e182f754f7658f570663535fae
   # digest pins the image. The tag only records which commit it was built from.
-  digest: sha256:fb227c8cadf4bd5f7ea2fd98b9392c77879feb063decb1e43f7d179144b9249e
+  digest: sha256:6c898f1900bec826e3c0b36fa71ec0a5db144f32ac8763bc43c5466f3f2a0dde
   pullPolicy: IfNotPresent
 
 # One replica is enough: while it is down the webhook fails open and evictions
@@ -28,6 +28,12 @@ timeoutSeconds: 3
 # in these namespaces, and each must exist before install.
 namespaces:
   - default
+# systemNamespaces are where the webhook protects every Deployment, labelled
+# or not. The same rules as namespaces apply, and no namespace may be in both.
+systemNamespaces: []
+
+# system-cluster-critical makes Karpenter evict the webhook after the non-critical pods it protects on its node.
+priorityClassName: ""
 
 resources:
   requests:
