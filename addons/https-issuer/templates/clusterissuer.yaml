@@ -20,3 +20,9 @@ spec:
     - http01:
         ingress:
           class: {{ .Values.ingressClass }}
+          ingressTemplate:
+            metadata:
+              annotations:
+                # Let's Encrypt validates from addresses it does not publish, so a cluster-wide IP allow list
+                # would block every challenge. This overrides the allow list for the solver ingress only.
+                nginx.ingress.kubernetes.io/whitelist-source-range: "0.0.0.0/0,::/0"
