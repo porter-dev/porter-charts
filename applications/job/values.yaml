@@ -60,6 +60,7 @@ cloudsql:
   connections: []
     # - name: "project:region:instance"
     #   port: 5432
+    #   psc: false # v2 proxy only: connect through the instance's Private Service Connect endpoint
 
   # --- Legacy fields (deprecated) ---
   # Use connections[] instead. These fields only support a single instance and will

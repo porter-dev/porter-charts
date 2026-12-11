@@ -114,7 +114,11 @@ Each instance is emitted as a separate positional argument.
 {{- $items = append $items (printf "%s?port=%v" .Values.cloudsql.additionalConnection.connectionName .Values.cloudsql.additionalConnection.dbPort) -}}
 {{- end -}}
 {{- range $conn := (default (list) .Values.cloudsql.connections) -}}
-{{- $items = append $items (printf "%s?port=%v" $conn.name $conn.port) -}}
+{{- $item := printf "%s?port=%v" $conn.name $conn.port -}}
+{{- if $conn.psc -}}
+{{- $item = printf "%s&psc=true" $item -}}
+{{- end -}}
+{{- $items = append $items $item -}}
 {{- end -}}
 {{- toYaml $items -}}
 {{- end -}}

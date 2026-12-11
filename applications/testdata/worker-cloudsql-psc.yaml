@@ -1,0 +1,9 @@
+cloudsql:
+  enabled: true
+  serviceAccountJSONSecret: "test-sa"
+  connections:
+    - name: "test-project:us-central1:psc-instance"
+      port: 5432
+      psc: true
+    - name: "test-project:us-central1:public-instance"
+      port: 5433
