@@ -1,0 +1,99 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: porter-helm-inventory
+  namespace: porter-control-plane
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: porter-helm-inventory-client
+  namespace: porter-control-plane
+automountServiceAccountToken: false
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: porter-helm-inventory
+rules:
+  - apiGroups: [""]
+    resources: ["secrets", "namespaces"]
+    verbs: ["get", "list"]
+  - apiGroups: ["authentication.k8s.io"]
+    resources: ["tokenreviews"]
+    verbs: ["create"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: porter-helm-inventory
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: porter-helm-inventory
+subjects:
+  - kind: ServiceAccount
+    name: porter-helm-inventory
+    namespace: porter-control-plane
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: porter-helm-inventory
+  namespace: porter-control-plane
+spec:
+  selector:
+    app: porter-helm-inventory
+  ports:
+    - name: http
+      port: 10001
+      targetPort: 10001
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: porter-helm-inventory
+  namespace: porter-control-plane
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: porter-helm-inventory
+  template:
+    metadata:
+      labels:
+        app: porter-helm-inventory
+    spec:
+      serviceAccountName: porter-helm-inventory
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: inventory
+          image: {{ required "Set image to an agent build with helm-inventory support" .Values.image | quote }}
+          command: ["/porter/agent", "helm-inventory"]
+          ports:
+            - name: http
+              containerPort: 10001
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: "1"
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          readinessProbe:
+            httpGet:
+              path: /livez
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /livez
+              port: http

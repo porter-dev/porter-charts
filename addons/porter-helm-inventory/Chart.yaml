@@ -1,0 +1,5 @@
+apiVersion: v2
+name: porter-helm-inventory
+description: Tenant-scoped Helm summaries for hosted project lifecycle checks
+type: application
+version: 0.1.0

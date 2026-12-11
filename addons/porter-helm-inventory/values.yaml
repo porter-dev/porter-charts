@@ -1,0 +1,2 @@
+# Use an agent image built from the commit containing the helm-inventory mode.
+image: ""
