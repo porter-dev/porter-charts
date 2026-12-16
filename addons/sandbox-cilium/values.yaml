@@ -30,13 +30,13 @@ cilium:
   # an inclusion list (its standard patterns - namespace, serviceaccount,
   # app.kubernetes.io/*, reserved labels - are appended automatically), so
   # only the egress-slot label needs naming here and every other pod label is
-  # excluded from identity computation. That exclusion is the point: a warm
-  # claim stamps sandbox-id and egress-restricted labels on the pod, and with
-  # those identity-irrelevant a claim never re-allocates the pod's Cilium
-  # identity - the identity (and its policy) settles once at warmup, keyed by
-  # the unique egress-slot label set at pod creation, and a restricted launch
-  # only waits for a policy-content swap (milliseconds), not identity
-  # allocation (tens of seconds).
+  # excluded from identity computation. A warm claim stamps the tenant and
+  # sandbox-id labels on a tenant sandbox's pod, and with them
+  # identity-irrelevant a claim never
+  # re-allocates the pod's Cilium identity - the identity (and its policy)
+  # settles once at warmup, keyed by the unique egress-slot label set at pod
+  # creation, and a restricted launch only waits for a policy-content swap
+  # (milliseconds), not identity allocation (tens of seconds).
   labels: "k8s:porter\\.run/egress-slot$"
 
   # Explicit agent requests: upstream ships none, and the sandbox compute
@@ -48,19 +48,21 @@ cilium:
       memory: 512Mi
 
   # Agent only on sandbox nodes: they all carry the workload-kind label, while
-  # the node-group-id label's value is per-cluster (it is also the taint the
-  # toleration matches by key).
+  # the node-group-id label's value is per-cluster.
   nodeSelector:
     porter.run/workload-kind: sandbox
+  # Tolerate every taint, as upstream does, because the node selector already scopes the agent.
+  # A restarted agent must schedule past the agent-not-ready taint, which the operator sets while the node has no agent.
   tolerations:
-    - key: porter.run/node-group-id
-      operator: Exists
-      effect: NoSchedule
+    - operator: Exists
 
   # The SNI and Host checks on domain entries run in the agent's embedded
   # Envoy. The standalone Envoy DaemonSet stays off.
   envoy:
     enabled: false
+    # Envoy connects upstream from the node address, not the pod address.
+    # A secondary-ENI pod address routes out that ENI, then SNAT gives it the primary address, so EC2 drops it.
+    useOriginalSourceAddress: false
   hubble:
     enabled: false
 
