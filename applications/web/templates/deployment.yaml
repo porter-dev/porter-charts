@@ -381,16 +381,23 @@ spec:
               {{- if .Values.resources.limits.nvidiaGpu }}
               nvidia.com/gpu: {{ .Values.resources.limits.nvidiaGpu }}
               {{- end }}
+          {{ if or .Values.optionalSecretRefs .Values.configMapRefs .Values.secretRefs }}
+          envFrom:
+          {{ range .Values.optionalSecretRefs }}
+            - secretRef:
+                name: {{ . }}
+                optional: true
+          {{ end }}
           {{ if or .Values.configMapRefs .Values.secretRefs }}
           {{ if ne (len .Values.configMapRefs) (len .Values.secretRefs) }}
           {{ fail "configMapRefs and secretRefs must be the same length" }}
           {{ end }}
-          envFrom:
           {{ range $index, $configMapName := .Values.configMapRefs }}
             - configMapRef:
                 name: {{ $configMapName }}
             - secretRef:
                 name: {{ index $.Values.secretRefs $index }}
+          {{ end }}
           {{ end }}
           {{ end }}
           env:

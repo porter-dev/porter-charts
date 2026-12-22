@@ -151,6 +151,10 @@ privateIngress:
   tls: false
   clusterIssuer: letsencrypt-prod-private
 
+# optionalSecretRefs are secrets loaded as environment variables before every other source.
+# A secret that does not exist is skipped.
+optionalSecretRefs: []
+
 container:
   port: 80
   command:

@@ -27,6 +27,10 @@ serviceAccount:
   # If not set and create is true, a name is generated using the fullname template
   name: ""
 
+# optionalSecretRefs are secrets loaded as environment variables before every other source.
+# A secret that does not exist is skipped.
+optionalSecretRefs: []
+
 container:
   port: 80
   command: ""
