@@ -103,9 +103,12 @@ readinessProbe:
     port: grafana
 
 # @schema skipProperties:true;additionalProperties:true
+## Liveness probe. `/healthz` answers as soon as the web server is up. Unlike `/api/health`, which the
+## readiness probe uses, it does not fail while the database is unreachable or the apiserver is still
+## starting, so a database outage does not restart every replica.
 livenessProbe:
   httpGet:
-    path: /api/health
+    path: /healthz
     port: grafana
   initialDelaySeconds: 60
   timeoutSeconds: 30
@@ -123,7 +126,7 @@ image:
   repository: grafana/grafana
   # Overrides the Grafana image tag whose default is the chart appVersion
   tag: "{{ .Chart.AppVersion }}-distroless"
-  sha: "54e297ac67e2b72572f926892f4e06074dc4f79f2a56ed9a9ca9a88a46f28733"
+  sha: "f7c88e29d25c4fa73c4fdce494830fa7141a7ade75d1afcb03df277590eddf4c"
   pullPolicy: IfNotPresent
 
   ## Optionally specify an array of imagePullSecrets.
@@ -240,8 +243,8 @@ downloadDashboardsImage:
   # -- The Docker registry
   registry: docker.io
   repository: curlimages/curl
-  tag: 8.23.0
-  sha: "3fb7e13e5d179a845c97d78204f3f1064d1907037f26a3ebf91710571151fd93"
+  tag: 8.24.0
+  sha: "7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c"
   pullPolicy: IfNotPresent
 
 downloadDashboards:
@@ -446,11 +449,12 @@ route:
     ## Ref. https://gateway-api.sigs.k8s.io/guides/http-redirect-rewrite/
     httpsRedirect: false
 
-# -- BETA: Configure Gateway API ListenerSet resources for the chart here.
+# -- Configure Gateway API ListenerSet resources for the chart.
 # ListenerSet allows attaching additional listeners to an existing Gateway.
 # More listener sets can be added by adding a dictionary key like the 'main' entry.
-# Being BETA this can/will change in the future without notice, do not use unless you want to take that risk
-# [[ref]](https://gateway-api.sigs.k8s.io/reference/api-spec/main/spec/#listenerset)
+# The default apiVersion requires Gateway API v1.5.0 or later with ListenerSet support.
+# The parent Gateway must permit attachment through allowedListeners.
+# See the [Gateway API ListenerSet documentation](https://gateway-api.sigs.k8s.io/reference/api-types/listenerset/).
 listenerSet:
   main:
     # -- Enables or disables the listener set
@@ -464,14 +468,14 @@ listenerSet:
     # @schema additionalProperties:{"type":"string"}
     labels: {}
 
-    # -- Reference to the parent Gateway this ListenerSet attaches to
+    # -- Reference to the parent Gateway this ListenerSet attaches to. String values can use Helm templates.
     parentRef: {}
     # name: my-gateway
     # namespace: default
     # group: gateway.networking.k8s.io
     # kind: Gateway
 
-    # -- List of listeners to attach to the parent Gateway
+    # -- List of listeners to attach to the parent Gateway. String values such as hostname can use Helm templates.
     listeners: []
     # - name: https
     #   port: 443
@@ -1031,6 +1035,13 @@ dashboards:
   #     url: https://example.com/repository/test-azure.json
   #     basic: ''
   #     acceptHeader: '*/*'
+  #   # token, bearerToken, basic and gitlabToken are rendered in plain text into a ConfigMap
+  #   # and passed to curl as arguments. To keep the credential out of both, mount a Secret that
+  #   # holds a complete header line (e.g. "Authorization: Bearer <token>") with extraSecretMounts
+  #   # and have curl read it with --header @<file>. See "Authenticated dashboard downloads" in the README.
+  #   local-dashboard-header-file:
+  #     url: https://example.com/repository/test.json
+  #     curlOptions: -sfL --header @/etc/secrets/dashboards/auth-header
 
 ## Reference to external ConfigMap per provider. Use provider name as key and ConfigMap name as value.
 ## A provider dashboards must be defined either by external ConfigMaps or in values.yaml, not in both.
@@ -1132,12 +1143,16 @@ smtp:
 ## Sidecars that collect the configmaps with specified label and stores the included files them into the respective folders
 ## Requires at least Grafana 5 to work and can't be used together with parameters dashboardProviders, datasources and dashboards
 sidecar:
+  # -- Allocate dedicated health ports for regular alert, dashboard, datasource, and notifier sidecars.
+  # Shared readiness or liveness probes disable automatic allocation. When HEALTH_PORT uses envValueFrom
+  # or a Kubernetes environment variable reference, set distinct ports explicitly for the sidecars in the pod.
+  useUniqueHealthPorts: false
   image:
     # -- The Docker registry
     registry: quay.io
     repository: kiwigrid/k8s-sidecar
-    tag: 2.14.3
-    sha: "52d311dcedd587421a236c4d6c621f05614c40a51386e955e0699dca97ec0880"
+    tag: 2.18.1
+    sha: "5ad9e6ff618ac86426de929a17837bdd049375601a74566b3fd22f1f9a6214da"
   imagePullPolicy: IfNotPresent
   resources: {}
 #   limits:
@@ -1197,6 +1212,7 @@ sidecar:
     # Method to use to detect ConfigMap changes. With WATCH the sidecar will do a WATCH requests, with SLEEP it will list all ConfigMaps, then sleep for 60 seconds.
     watchMethod: WATCH
     # search in configmap, secret or both
+    # @schema enum:[configmap, secret, both]
     resource: both
     #
     # resourceName: comma separated list of resource names to be fetched/checked by this sidecar.
@@ -1299,6 +1315,7 @@ sidecar:
     # Method to use to detect ConfigMap changes. With WATCH the sidecar will do a WATCH requests, with SLEEP it will list all ConfigMaps, then sleep for 60 seconds.
     watchMethod: WATCH
     # search in configmap, secret or both
+    # @schema enum:[configmap, secret, both]
     resource: both
     # If specified, the sidecar will look for annotation with this name to create folder and put graph here.
     # You can use this parameter together with `provider.foldersFromFilesStructure`to annotate configmaps and create folder structure.
@@ -1418,6 +1435,7 @@ sidecar:
     # Method to use to detect ConfigMap changes. With WATCH the sidecar will do a WATCH requests, with SLEEP it will list all ConfigMaps, then sleep for 60 seconds.
     watchMethod: WATCH
     # search in configmap, secret or both
+    # @schema enum:[configmap, secret, both]
     resource: both
     #
     # resourceName: comma separated list of resource names to be fetched/checked by this sidecar.
@@ -1501,6 +1519,7 @@ sidecar:
     # Method to use to detect ConfigMap changes. With WATCH the sidecar will do a WATCH requests, with SLEEP it will list all ConfigMaps, then sleep for 60 seconds.
     watchMethod: WATCH
     # search in configmap, secret or both
+    # @schema enum:[configmap, secret, both]
     resource: both
     #
     # resourceName: comma separated list of resource names to be fetched/checked by this sidecar.
@@ -1547,6 +1566,18 @@ sidecar:
     # Deploy the plugins sidecar as an initContainer in addition to a container.
     # This is needed if skipReload is true, to load any plugins defined at startup time.
     initPlugins: false
+    # Use native sidecar https://kubernetes.io/docs/concepts/workloads/pods/sidecar-containers/
+    # Together with initPlugins, the initContainer replaces the plugins sidecar container.
+    # restartPolicy: Always
+    # Native sidecars wait for initial synchronization using /healthz on port 8080.
+    # Override the startup probe below; an HTTP probe's port also sets HEALTH_PORT.
+    # startupProbe:
+    #   httpGet:
+    #     path: /healthz
+    #     port: 8080
+    #   initialDelaySeconds: 5
+    #   periodSeconds: 5
+    #   failureThreshold: 60 # 5 minutes
     # Additional plugins sidecar volume mounts
     extraMounts: []
     # Sets the size limit of the plugin sidecar emptyDir volume
@@ -1574,6 +1605,7 @@ sidecar:
     # Method to use to detect ConfigMap changes. With WATCH the sidecar will do a WATCH requests, with SLEEP it will list all ConfigMaps, then sleep for 60 seconds.
     watchMethod: WATCH
     # search in configmap, secret or both
+    # @schema enum:[configmap, secret, both]
     resource: both
     #
     # resourceName: comma separated list of resource names to be fetched/checked by this sidecar.
